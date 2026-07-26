@@ -2,6 +2,7 @@ services:
   - type: web
     name: job-application-copilot
     runtime: docker
+    plan: free
     healthCheckPath: /health
     autoDeploy: true
     envVars:

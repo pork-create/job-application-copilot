@@ -1,66 +1,66 @@
-# Job Application Copilot v0.1 Design
+# Job Application Copilot v0.1 设计稿
 
-## 1. Goal and Scope
+## 1. 目标与范围
 
-This design defines the first implementable backend slice for `Job Application Copilot` based on the PRD dated July 9, 2026.
+本文档基于 2026 年 7 月 9 日的 PRD，定义 `Job Application Copilot` 第一版可实施的后端范围。
 
-The v0.1 target is a single backend service that can run locally, expose stable APIs, and support a production-oriented architecture for the following closed loop:
+v0.1 的目标是构建一个可以本地运行、接口稳定、架构可扩展的单体后端服务，跑通以下闭环：
 
-1. Import a job description.
-2. Parse the JD into structured fields.
-3. Apply hard filters.
-4. Produce a fit score and recommendation.
-5. Store the result in a candidate pool.
-6. Confirm a candidate into the main application table.
-7. Update application status.
-8. Generate interview questions.
-9. Save interview reviews.
+1. 导入岗位 JD。
+2. 将 JD 解析为结构化字段。
+3. 执行硬性过滤。
+4. 生成匹配度评分与建议。
+5. 写入候选岗位池。
+6. 将候选岗位确认进入正式岗位主表。
+7. 更新投递状态。
+8. 生成定制化面试题。
+9. 保存面试复盘。
 
-Out of scope for v0.1:
+v0.1 明确不做的内容：
 
-- Full web crawling across job platforms.
-- Platform login automation.
-- CAPTCHA bypass.
-- Auto-apply actions.
-- Messaging recruiters automatically.
-- Complex frontend UI.
-- Multi-user auth and permissions.
-- Mobile app support.
+- 全网自动爬取招聘平台岗位。
+- 自动登录招聘平台。
+- 验证码绕过。
+- 自动投递简历。
+- 自动联系 HR。
+- 复杂前端页面。
+- 多用户权限系统。
+- 移动端 App。
 
-## 2. Product Decision
+## 2. 产品实现决策
 
-The implementation strategy is `production skeleton with local fallback`.
+本次实现策略定为 `生产骨架 + 本地可降级运行`。
 
-This means:
+含义如下：
 
-- The codebase is structured as if it will later connect to real providers.
-- The default local runtime remains usable without external credentials.
-- External integrations are hidden behind interfaces so the application layer does not depend on provider details.
+- 代码结构按未来接入真实外部服务的方式组织。
+- 默认本地环境在没有外部密钥时也能跑通核心流程。
+- 所有外部依赖都收敛到接口后面，业务层不直接依赖具体供应商。
 
-This is preferred over a pure demo implementation because the PRD explicitly requires the backend to be runnable, debuggable, and extensible.
+相比纯演示版实现，这个方案更符合 PRD 对“可运行、可调试、可扩展”的要求。
 
-## 3. Architecture
+## 3. 整体架构
 
-The service is a modular monolith with clear internal boundaries.
+系统采用“模块化单体”架构，在单个后端进程内保持清晰分层。
 
-### 3.1 Layers
+### 3.1 分层设计
 
-- `api`: FastAPI routers, request validation, response serialization.
-- `application`: use-case orchestration and transaction boundaries.
-- `domain`: enums, schemas, decision rules, scoring logic, error types.
-- `infrastructure`: persistence, provider clients, configuration loading, sync adapters.
+- `api`：FastAPI 路由、请求校验、响应序列化。
+- `application`：用例编排、事务边界、跨模块流程组织。
+- `domain`：领域枚举、领域模型、规则、评分逻辑、错误类型。
+- `infrastructure`：持久化、外部服务适配器、配置加载、同步实现。
 
-### 3.2 Runtime Choices
+### 3.2 运行时技术选型
 
-- API framework: `FastAPI`
-- Validation and settings: `Pydantic`
-- ORM and persistence: `SQLAlchemy` with `SQLite` for v0.1
-- Migrations: `Alembic`
-- Test stack: `pytest`
+- API 框架：`FastAPI`
+- 配置与数据校验：`Pydantic`
+- ORM 与持久化：`SQLAlchemy + SQLite`
+- 迁移工具：`Alembic`
+- 测试框架：`pytest`
 
-### 3.3 Provider Interfaces
+### 3.3 外部能力接口边界
 
-The following provider boundaries must exist from day one:
+以下接口从第一天就必须存在：
 
 - `LLMProvider`
   - `parse_job_description`
@@ -77,7 +77,7 @@ The following provider boundaries must exist from day one:
 - `JobApplicationStore`
 - `InterviewArtifactStore`
 
-Concrete implementations for v0.1:
+v0.1 的具体实现包括：
 
 - `MockLLMProvider`
 - `OpenAILLMProvider`
@@ -85,15 +85,15 @@ Concrete implementations for v0.1:
 - `FeishuSpreadsheetSink`
 - `SqlAlchemy*Store`
 
-The default local environment uses `MockLLMProvider` and `LocalSpreadsheetSink`.
+本地默认环境使用 `MockLLMProvider` 和 `LocalSpreadsheetSink`。
 
-## 4. Core Domain Model
+## 4. 核心领域模型
 
 ### 4.1 Profile
 
-Stores job-seeking preferences and scoring thresholds.
+用于保存求职偏好、筛选条件和评分阈值。
 
-Key fields:
+关键字段：
 
 - `target_roles`
 - `keywords`
@@ -109,9 +109,9 @@ Key fields:
 
 ### 4.2 CandidateJob
 
-Represents the buffer table before a job is promoted into the main job table.
+表示“候选岗位池”中的记录，在进入正式岗位主表前作为缓冲层存在。
 
-Key fields:
+关键字段：
 
 - `id`
 - `search_batch`
@@ -138,9 +138,9 @@ Key fields:
 
 ### 4.3 JobApplication
 
-Represents the formal application record after candidate confirmation.
+表示进入正式岗位主表后的投递记录。
 
-Key fields:
+关键字段：
 
 - `id`
 - `candidate_job_id`
@@ -166,9 +166,9 @@ Key fields:
 
 ### 4.4 InterviewQuestionSet
 
-Stores generated questions by round and interviewer type.
+用于保存某个岗位在特定轮次和面试官类型下生成的一组面试题。
 
-Key fields:
+关键字段：
 
 - `id`
 - `job_application_id`
@@ -179,9 +179,9 @@ Key fields:
 
 ### 4.5 InterviewReview
 
-Stores the user’s post-interview inputs and generated review summary.
+用于保存用户录入的真实面试内容，以及 AI 生成的复盘结果。
 
-Key fields:
+关键字段：
 
 - `id`
 - `job_application_id`
@@ -196,9 +196,9 @@ Key fields:
 
 ### 4.6 SyncEvent
 
-Stores sync attempts for auditability and debugging.
+用于记录与外部系统同步时的行为和结果，便于排查问题。
 
-Key fields:
+关键字段：
 
 - `id`
 - `entity_type`
@@ -210,13 +210,13 @@ Key fields:
 - `payload_json`
 - `created_at`
 
-## 5. Structured Outputs
+## 5. 结构化输出约束
 
-All AI-facing outputs must be validated through Pydantic schemas before application use.
+所有 AI 输出在进入业务逻辑前，都必须通过 Pydantic Schema 校验。
 
 ### 5.1 ParsedJob
 
-Required structure:
+必需结构：
 
 - `company`
 - `job_title`
@@ -229,16 +229,16 @@ Required structure:
 - `deadline`
 - `jd_summary`
 
-Fallback rules:
+兜底规则：
 
-- Unknown company becomes `"未知公司"`.
-- Unknown city becomes `["未知"]`.
-- Unknown deadline becomes `null`.
-- `jd_summary` must stay within 150 Chinese characters or a comparable concise length.
+- 无法识别公司时，使用 `"未知公司"`。
+- 无法识别城市时，使用 `["未知"]`。
+- 无法识别截止时间时，使用 `null`。
+- `jd_summary` 应控制在 150 字以内，至少保持简洁。
 
 ### 5.2 FilterResult
 
-Required structure:
+必需结构：
 
 - `passed`
 - `excluded_reason`
@@ -246,7 +246,7 @@ Required structure:
 
 ### 5.3 ScoreResult
 
-Required structure:
+必需结构：
 
 - `fit_score`
 - `priority`
@@ -258,7 +258,7 @@ Required structure:
 
 ### 5.4 InterviewQuestionResult
 
-Required structure:
+必需结构：
 
 - `job_record_id`
 - `round`
@@ -269,173 +269,173 @@ Required structure:
 
 ### 5.5 InterviewReviewResult
 
-Required structure:
+必需结构：
 
 - `summary`
 - `exposed_issues`
 - `improvement_actions`
 
-## 6. Application Flows
+## 6. 应用流程
 
-### 6.1 Import Candidate Job
+### 6.1 导入候选岗位
 
-Input:
+输入：
 
 - `job_text`
 - `job_url`
 - `source`
 
-Flow:
+流程：
 
-1. Load active profile.
-2. Parse JD through `LLMProvider`.
-3. Run hard-filter rules.
-4. If parsing succeeds, score fit through `LLMProvider`.
-5. Derive recommendation from filter result and score threshold.
-6. Persist `CandidateJob`.
-7. Sync to `SpreadsheetSink` candidate table.
-8. Return parsed, filter, and score output.
+1. 读取当前生效的求职配置。
+2. 通过 `LLMProvider` 解析 JD。
+3. 执行硬性过滤规则。
+4. 若解析成功，则继续调用 `LLMProvider` 生成匹配度评分。
+5. 结合过滤结果与分数阈值，生成入库建议。
+6. 持久化保存 `CandidateJob`。
+7. 同步到 `SpreadsheetSink` 的候选岗位表。
+8. 返回解析、过滤和评分结果。
 
-### 6.2 Confirm Candidate to Main Table
+### 6.2 确认候选岗位进入主表
 
-Input:
+输入：
 
-- candidate job identifier
+- 候选岗位标识
 
-Flow:
+流程：
 
-1. Load candidate record.
-2. Validate candidate is not already confirmed.
-3. Create `JobApplication`.
-4. Mark candidate as confirmed and synced.
-5. Sync main job record to `SpreadsheetSink`.
-6. Return created main job record.
+1. 读取候选岗位记录。
+2. 校验该岗位尚未被确认。
+3. 创建 `JobApplication`。
+4. 更新候选岗位为已确认、已同步主表。
+5. 同步正式岗位记录到 `SpreadsheetSink`。
+6. 返回创建后的主表记录。
 
-### 6.3 Update Application Status
+### 6.3 更新投递状态
 
-Input:
+输入：
 
-- job id
-- new status
+- 岗位 ID
+- 新状态
 
-Flow:
+流程：
 
-1. Load main job record.
-2. Validate status transition.
-3. Persist new status.
-4. Optionally regenerate `next_action`.
-5. Sync status change to `SpreadsheetSink`.
+1. 读取正式岗位记录。
+2. 校验状态迁移是否合法。
+3. 持久化新状态。
+4. 按需重新生成 `next_action`。
+5. 将状态变更同步到 `SpreadsheetSink`。
 
-### 6.4 Generate Interview Questions
+### 6.4 生成面试题
 
-Input:
+输入：
 
-- job id
-- round
-- interviewer type
+- 岗位 ID
+- 面试轮次
+- 面试官类型
 
-Flow:
+流程：
 
-1. Load job record and background context.
-2. Generate structured interview question set through `LLMProvider`.
-3. Persist `InterviewQuestionSet`.
-4. Return generated artifacts.
+1. 读取岗位记录和背景信息。
+2. 通过 `LLMProvider` 生成结构化面试题集合。
+3. 保存 `InterviewQuestionSet`。
+4. 返回生成结果。
 
-### 6.5 Save Interview Review
+### 6.5 保存面试复盘
 
-Input:
+输入：
 
-- job id
-- round
-- interviewer type
-- raw questions
-- raw answers
+- 岗位 ID
+- 面试轮次
+- 面试官类型
+- 真实问题
+- 真实回答
 
-Flow:
+流程：
 
-1. Load job record.
-2. Generate structured review through `LLMProvider`.
-3. Persist `InterviewReview`.
-4. Sync review to `SpreadsheetSink`.
-5. Return review result.
+1. 读取岗位记录。
+2. 通过 `LLMProvider` 生成结构化复盘结果。
+3. 保存 `InterviewReview`。
+4. 同步复盘结果到 `SpreadsheetSink`。
+5. 返回复盘结果。
 
-## 7. Hard Filter Rules
+## 7. 硬性过滤规则
 
-Hard filters are domain logic and must not depend on provider-specific code.
+硬性过滤属于领域规则，不能写在 provider 适配器中。
 
-The job should be marked as not recommended when any of the following conditions is true:
+满足以下任意条件时，应标记为“不建议入库”：
 
-- Indicates social hiring instead of campus hiring.
-- Indicates internship instead of full-time campus target.
-- Job nature is sales-heavy.
-- Job nature is customer-service-heavy.
-- Job nature is pure operations.
-- Appears to be outsourced.
-- Cities are outside both target and acceptable cities.
-- JD information is severely incomplete.
-- Education or graduation requirements clearly conflict with the user profile.
+- 明确是社招而非校招。
+- 明确是实习岗而非全职秋招目标。
+- 岗位明显偏销售。
+- 岗位明显偏客服。
+- 岗位明显偏纯运营。
+- 岗位疑似外包。
+- 城市不在目标城市和可接受城市范围内。
+- JD 信息缺失严重。
+- 学历或毕业时间要求明确不符合用户条件。
 
-The filter output remains stored even for excluded jobs so the user can inspect why a job was rejected.
+即使岗位被排除，也要保存过滤结果，方便用户回看原因。
 
-## 8. Scoring Rules
+## 8. 评分规则
 
-The score formula mirrors the PRD:
+评分公式与 PRD 保持一致：
 
-- direction match: 25
-- internship or project match: 25
-- product capability match: 20
-- AI or data capability match: 20
-- application ROI: 10
+- 岗位方向匹配：25
+- 实习或项目经历匹配：25
+- 产品能力匹配：20
+- AI 或数据能力匹配：20
+- 投递性价比：10
 
-Priority mapping:
+优先级映射：
 
 - `90-100` => `S`
 - `75-89` => `A`
 - `60-74` => `B`
 - `0-59` => `C`
 
-Admission recommendation:
+入库建议规则：
 
-- If `filter_result.passed` is `false`, recommendation is `不建议`.
-- If `filter_result.passed` is `true` and `fit_score >= min_fit_score`, recommendation is `建议入库`.
-- If `filter_result.passed` is `true` and `fit_score < min_fit_score`, recommendation is `暂缓`.
+- 当 `filter_result.passed` 为 `false` 时，建议为 `不建议`。
+- 当 `filter_result.passed` 为 `true` 且 `fit_score >= min_fit_score` 时，建议为 `建议入库`。
+- 当 `filter_result.passed` 为 `true` 且 `fit_score < min_fit_score` 时，建议为 `暂缓`。
 
-## 9. API Surface
+## 9. API 范围
 
-### 9.1 Profile
+### 9.1 求职配置
 
 - `GET /profile`
 - `PUT /profile`
 
-### 9.2 Candidate Jobs
+### 9.2 候选岗位
 
 - `POST /candidate-jobs/import`
 - `GET /candidate-jobs`
 - `GET /candidate-jobs/{id}`
 - `POST /candidate-jobs/{id}/confirm`
 
-### 9.3 Main Jobs
+### 9.3 正式岗位
 
 - `GET /jobs`
 - `GET /jobs/{id}`
 - `PATCH /jobs/{id}/status`
 
-### 9.4 Interview Preparation
+### 9.4 面试准备
 
 - `POST /jobs/{id}/interview-questions`
 
-### 9.5 Interview Review
+### 9.5 面试复盘
 
 - `POST /jobs/{id}/interview-reviews`
 
-### 9.6 Health and Configuration
+### 9.6 健康检查与系统信息
 
 - `GET /health`
 - `GET /system/providers`
 
-## 10. Directory Structure
+## 10. 目录结构
 
-Recommended initial structure:
+建议的初始目录如下：
 
 ```text
 app/
@@ -466,84 +466,84 @@ docs/
     specs/
 ```
 
-Important file responsibilities:
+关键文件职责：
 
-- `app/main.py`: FastAPI bootstrap and router registration.
-- `app/infrastructure/config/settings.py`: settings and provider selection.
-- `app/application/services/import_job.py`: orchestration for candidate import.
-- `app/domain/rules/filtering.py`: hard filter rules.
-- `app/domain/rules/scoring.py`: score normalization and mapping.
-- `app/infrastructure/llm/mock.py`: deterministic local fallback behavior.
-- `app/infrastructure/sinks/local.py`: local table sink used in development.
-- `app/infrastructure/sinks/feishu.py`: real sink adapter, initially stubbed or partial.
+- `app/main.py`：FastAPI 入口与路由注册。
+- `app/infrastructure/config/settings.py`：配置加载与 provider 选择。
+- `app/application/services/import_job.py`：候选岗位导入流程编排。
+- `app/domain/rules/filtering.py`：硬性过滤规则。
+- `app/domain/rules/scoring.py`：评分归一化与优先级映射。
+- `app/infrastructure/llm/mock.py`：本地可复现的 mock LLM 实现。
+- `app/infrastructure/sinks/local.py`：本地开发用表格落地实现。
+- `app/infrastructure/sinks/feishu.py`：飞书适配器，初期允许是骨架或部分实现。
 
-## 11. Error Handling
+## 11. 错误处理
 
-The service must fail in structured ways instead of crashing.
+系统必须以结构化方式失败，而不是直接崩溃。
 
-Rules:
+规则如下：
 
-- LLM parse failure returns a typed application error and does not crash the request handler.
-- Schema validation failure returns a structured error payload with provider context.
-- Sink sync failures do not roll back core local persistence by default; instead they create a `SyncEvent` failure log.
-- Duplicate confirm requests return an idempotency-safe error response.
-- Missing records return `404`.
-- Illegal status transitions return `409`.
+- LLM 解析失败时，返回类型明确的应用层错误，不得导致接口崩溃。
+- Schema 校验失败时，返回带 provider 上下文的结构化错误。
+- 外部同步失败时，默认不回滚本地核心数据，而是写入 `SyncEvent` 失败日志。
+- 重复确认候选岗位时，返回具备幂等语义的错误响应。
+- 记录不存在时返回 `404`。
+- 非法状态迁移时返回 `409`。
 
-Response pattern:
+统一错误响应字段：
 
 - `code`
 - `message`
 - `details`
 
-## 12. Testing Strategy
+## 12. 测试策略
 
-Testing focuses on the parts most likely to regress:
+测试重点放在最容易回归的部分：
 
-- unit tests for hard filter rules
-- unit tests for score mapping
-- unit tests for structured schema validation
-- service tests for import flow
-- service tests for confirm flow
-- API tests for status updates
-- provider contract tests for `MockLLMProvider`
+- 硬性过滤规则单元测试
+- 评分映射单元测试
+- 结构化 Schema 校验测试
+- 候选岗位导入流程服务测试
+- 候选岗位确认流程服务测试
+- 状态更新 API 测试
+- `MockLLMProvider` 接口契约测试
 
-v0.1 does not require end-to-end browser tests.
+v0.1 暂不要求端到端浏览器测试。
 
-## 13. Delivery Sequence
+## 13. 开发顺序
 
-Implementation should proceed in this order:
+建议按以下顺序实施：
 
-1. Scaffold FastAPI app, settings, and health endpoints.
-2. Add domain enums and Pydantic schemas.
-3. Add SQLite models and repositories.
-4. Implement hard filter and deterministic score logic.
-5. Implement `MockLLMProvider`.
-6. Implement candidate import flow.
-7. Implement candidate confirmation flow.
-8. Implement status update flow.
-9. Implement interview question and review flows.
-10. Add local sink and sync event logging.
-11. Add OpenAI provider skeleton.
-12. Add Feishu sink skeleton.
+1. 搭建 FastAPI 应用骨架、配置系统和健康检查接口。
+2. 增加领域枚举和 Pydantic Schema。
+3. 增加 SQLite 数据模型和仓储层。
+4. 实现硬性过滤与确定性评分逻辑。
+5. 实现 `MockLLMProvider`。
+6. 实现候选岗位导入流程。
+7. 实现候选岗位确认进入主表流程。
+8. 实现投递状态更新流程。
+9. 实现面试题生成和复盘流程。
+10. 增加本地 sink 和同步事件日志。
+11. 增加 OpenAI provider 骨架。
+12. 增加飞书 sink 骨架。
 
-## 14. Open Decisions Resolved for v0.1
+## 14. 已明确的实现决策
 
-The following ambiguities are fixed explicitly for implementation:
+以下歧义在 v0.1 中直接定死：
 
-- Persistence is `SQLite`, not JSON files.
-- Candidate pool and main job table are separate tables, not a shared table with one status field.
-- External sync is best-effort and logged, not a hard dependency for success.
-- Local development defaults to `mock` provider mode.
-- A single-user model is assumed for v0.1.
+- 持久化使用 `SQLite`，不使用 JSON 文件。
+- 候选池和岗位主表是两张独立表，不共享一张表加状态字段。
+- 外部同步采用 best-effort 模式，失败记录日志，但不阻断核心流程成功。
+- 本地开发默认使用 `mock` provider。
+- v0.1 默认为单用户模型。
 
-## 15. Immediate Next Step
+## 15. 下一步
 
-After spec approval, the first implementation plan should focus on:
+设计稿确认后，第一阶段的实现重点应放在：
 
-- application scaffold
-- domain schema and enums
-- repository layer
-- candidate import flow
+- 应用骨架
+- 领域 Schema 与枚举
+- 仓储层
+- 候选岗位导入主链路
 
-That slice is enough to establish the service backbone and validate the most critical PRD path.
+这一阶段足以搭起整个后端骨架，并验证 PRD 中最关键的一条主路径。

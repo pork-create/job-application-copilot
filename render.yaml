@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: job-application-copilot
+    runtime: docker
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: JAC_AUTH_REQUIRED
+        value: "true"
+      - key: JAC_SUPABASE_RESUME_BUCKET
+        value: resumes
+      - key: JAC_LLM_PROVIDER
+        value: mock
+      - key: JAC_SPREADSHEET_SINK
+        value: local
+      - key: JAC_DATABASE_URL
+        sync: false
+      - key: JAC_SUPABASE_URL
+        sync: false
+      - key: JAC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: JAC_SUPABASE_SERVICE_KEY
+        sync: false
+      - key: JAC_APP_URL
+        sync: false

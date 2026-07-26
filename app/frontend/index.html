@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Job Application Copilot</title>
+    <link rel="stylesheet" href="/static/dashboard.css?v=20260726-6" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div>
+          <div class="brand">
+            <div class="brand-kicker">秋招指挥台</div>
+            <h1>Job Application Copilot</h1>
+            <p>把候选池、岗位详情和面试准备放在一个工作空间里。</p>
+          </div>
+
+          <nav class="nav-list" aria-label="主导航">
+            <a class="nav-item" href="#/dashboard" data-route="dashboard">总览</a>
+            <a class="nav-item" href="#/jobs" data-route="jobs">岗位库</a>
+            <a class="nav-item" href="#/resumes" data-route="resumes">简历库</a>
+            <a class="nav-item" href="#/interviews" data-route="interviews">面试日程</a>
+          </nav>
+        </div>
+
+        <div class="sidebar-note">
+          <span class="label">系统状态</span>
+          <div id="provider-pill" class="provider-pill">读取中...</div>
+        </div>
+      </aside>
+
+      <main id="app-view" class="dashboard" aria-live="polite">
+        <section class="panel loading-panel">正在加载求职工作区...</section>
+      </main>
+    </div>
+
+    <div id="toast" class="toast" role="status"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/static/app.js?v=20260726-8"></script>
+  </body>
+</html>
